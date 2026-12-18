@@ -25,9 +25,22 @@ jobs:
       plugin_id: ${{ steps.resolve.outputs.plugin_id }}
       library_name: ${{ steps.resolve.outputs.library_name }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          path: plugin-source
+      - name: Download plugin source archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive_url="$(python3 -c 'import os, urllib.parse; print("https://api.github.com/repos/" + os.environ["REPOSITORY"] + "/tarball/" + urllib.parse.quote(os.environ["REF_NAME"], safe=""))')"
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "$archive_url" --output "$RUNNER_TEMP/plugin-source.tar.gz"
+          mkdir -p plugin-source
+          tar -xzf "$RUNNER_TEMP/plugin-source.tar.gz" \
+            --strip-components=1 -C plugin-source
       - id: resolve
         env:
           REQUESTED_VERSION: ${{ inputs.wiremann_version || github.event.client_payload.wiremann_version }}
@@ -88,9 +101,22 @@ jobs:
             runner: windows-latest
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          path: plugin-source
+      - name: Download plugin source archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive_url="$(python3 -c 'import os, urllib.parse; print("https://api.github.com/repos/" + os.environ["REPOSITORY"] + "/tarball/" + urllib.parse.quote(os.environ["REF_NAME"], safe=""))')"
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "$archive_url" --output "$RUNNER_TEMP/plugin-source.tar.gz"
+          mkdir -p plugin-source
+          tar -xzf "$RUNNER_TEMP/plugin-source.tar.gz" \
+            --strip-components=1 -C plugin-source
       - name: Read the Wiremann release ABI and install its Rust toolchain
         id: abi
         env:
