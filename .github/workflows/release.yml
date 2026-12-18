@@ -267,3 +267,30 @@ jobs:
               --title "Plugin v${PLUGIN_VERSION} for Wiremann v${WIREMANN_VERSION}" \
               --notes "Native plugin build for Wiremann v${WIREMANN_VERSION}."
           fi
+      - name: Download plugin source archive for catalog updater
+        if: github.repository != 'wiremann/plugin_template'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          archive_url="$(python3 -c 'import os, urllib.parse; print("https://api.github.com/repos/" + os.environ["REPOSITORY"] + "/tarball/" + urllib.parse.quote(os.environ["REF_NAME"], safe=""))')"
+          curl --fail --location --retry 3 \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "$archive_url" --output plugin-source.tar.gz
+          mkdir -p plugin-source
+          tar -xzf plugin-source.tar.gz \
+            --strip-components=1 -C plugin-source
+          rm plugin-source.tar.gz
+      - name: Update plugin registry catalog
+        if: github.repository != 'wiremann/plugin_template'
+        env:
+          PLUGIN_REGISTRY_TOKEN: ${{ secrets.PLUGIN_REGISTRY_TOKEN }}
+          PLUGIN_SOURCE: community
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PLUGIN_VERSION: ${{ needs.resolve-release.outputs.plugin_version }}
+          WIREMANN_VERSION: ${{ needs.resolve-release.outputs.wiremann_version }}
+        run: python3 plugin-source/scripts/update_catalog.py
