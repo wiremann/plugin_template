@@ -8,4 +8,4 @@ name = "wiremann_plugin_template"
 crate-type = ["cdylib"]
 
 [dependencies]
-wiremann-plugin-api = { path = "../../crates/wiremann-plugin-api" }
+wiremann-plugin-api = { git = "https://github.com/wiremann/wiremann", tag = "v0.5.0" }
